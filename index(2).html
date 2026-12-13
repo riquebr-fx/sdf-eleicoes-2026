@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101b2d">
+  <title>Eleições SDF - Dezembro/2026</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; background: #101b2d; color: #fff;
+      font-family: Arial, sans-serif; display: flex; justify-content: center;
+      align-items: center; padding: 18px;
+    }
+    .urna {
+      width: 100%; max-width: 440px; background: #1c2b42; padding: 28px 22px;
+      border-radius: 18px; text-align: center; border: 1px solid #354762;
+      box-shadow: 0 16px 40px rgba(0,0,0,.22);
+    }
+    h1 { font-size: 27px; margin: 0 0 6px; }
+    h2 { font-size: 21px; margin: 18px 0 8px; }
+    .subtitulo { color: #aebdd0; font-size: 11px; letter-spacing: 1.8px; }
+    .linha { height: 1px; background: #40516a; margin: 22px 0; }
+    p { color: #c2cede; font-size: 14px; line-height: 1.6; }
+    button, input { font: inherit; }
+    button {
+      border: 0; border-radius: 9px; padding: 14px 12px; font-weight: bold;
+      cursor: pointer; transition: filter .15s, transform .08s;
+    }
+    button:active { transform: scale(.98); }
+    button:hover { filter: brightness(1.08); }
+    .principal { width: 100%; margin-top: 16px; background: #218653; color: white; }
+    .secundario { background: #40516a; color: white; }
+    .perigo { background: #a43d46; color: white; }
+    .neutro { background: #d5dce5; color: #172235; }
+    input {
+      width: 100%; padding: 14px; margin: 7px 0; border-radius: 8px;
+      border: 1px solid #60728b; background: #101b2d; color: white;
+      outline: none; font-size: 16px;
+    }
+    input:focus { border-color: #58a6ff; }
+    .rodape { margin-top: 22px; color: #8799b1; font-size: 11px; }
+    .aviso {
+      padding: 11px; background: #263b56; border: 1px solid #48617e;
+      border-radius: 9px; color: #d8e4f2; font-size: 12px; line-height: 1.5;
+      margin-top: 14px;
+    }
+    .digitos {
+      display: flex; justify-content: center; gap: 12px; margin: 18px 0;
+    }
+    .digito {
+      width: 58px; height: 66px; display: grid; place-items: center;
+      background: #f5f7fa; color: #172235; border-radius: 8px;
+      font-size: 32px; font-weight: bold; border: 2px solid #aebdd0;
+    }
+    .teclado {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px;
+      max-width: 310px; margin: 16px auto;
+    }
+    .teclado button { min-height: 54px; font-size: 20px; background: #dce3eb; color: #172235; }
+    .teclado .acao { font-size: 12px; background: #40516a; color: white; }
+    .teclado .branco { background: #f5f7fa; color: #172235; }
+    .teclado .corrige { background: #d6a33c; color: #172235; }
+    .teclado .confirma { background: #218653; color: white; }
+    .candidato {
+      text-align: left; background: #263b56; padding: 15px; border-radius: 10px;
+      margin: 14px 0; border: 1px solid #48617e;
+    }
+    .candidato strong { display: block; font-size: 17px; margin-bottom: 5px; }
+    .candidato span { color: #c2cede; font-size: 13px; }
+    .acoes-confirmacao { display: grid; gap: 9px; margin-top: 18px; }
+    .acoes-confirmacao button { width: 100%; }
+    .selo { font-size: 12px; color: #f2d48b; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <main class="urna" id="app">
+    <h1>SDF ELEIÇÕES</h1>
+    <div class="subtitulo">SISTEMA ELEITORAL OFICIAL</div>
+    <div class="linha"></div>
+    <h2>ELEIÇÕES PRESIDENCIAIS — DEZEMBRO</h2>
+    <p>Bem-vindo ao sistema eleitoral da SDF. Aqui você votará no próximo presidente do grupo.</p>
+    <p>Seja responsável: a decisão do próximo presidente é sua.</p>
+    <button class="principal" onclick="abrirIdentificacao()">ACESSAR SISTEMA</button>
+    <div class="rodape">Eleições — Somos do Futebol 2026</div>
+  </main>
+
+<script>
+const app = document.getElementById("app");
+const SUPABASE_URL = "https://ujmmrnujgcuusvmthhal.supabase.co";
+const PUBLISHABLE_KEY = "sb_publishable_Pu2xfu6DnJF3fuRsUlBLVg_caGc-rIY";
+const API_URL = `${SUPABASE_URL}/functions/v1/eleicoes-api`;
+let numero = "";
+let escolhaAtual = "";
+let eleitorNome = "";
+let eleitorCodigo = "";
+let requisicaoEmAndamento = false;
+
+const chapas = {
+  "10": { presidente: "Tiago Gabriel", vice: "Lucas Evangelista" },
+  "21": { presidente: "Lucas de Carvalho", vice: "Carlos Henrique" },
+  "25": { presidente: "Victor Maldonado", vice: "Guilherme Souza" },
+  "55": { presidente: "Caio Nunes", vice: "Vinícius Nunes" }
+};
+
+function moldura(conteudo) {
+  app.innerHTML = conteudo;
+}
+function rodape() {
+  return '<div class="rodape">Eleições — Somos do Futebol 2026</div>';
+}
+function abrirIdentificacao() {
+  eleitorNome = "";
+  eleitorCodigo = "";
+  moldura(`
+    <h1>IDENTIFICAÇÃO</h1>
+    <div class="subtitulo">SDF ELEIÇÕES 2026</div>
+    <div class="linha"></div>
+    <h2>Identifique-se</h2>
+    <p>Informe seu nome completo conforme o cadastro e o código recebido da organização.</p>
+    <input id="nome" type="text" maxlength="100" placeholder="Nome completo" autocomplete="off">
+    <input id="codigo" type="password" inputmode="numeric" maxlength="5" placeholder="Código de 5 dígitos" autocomplete="off">
+    <button class="principal" id="btnValidar" onclick="validarIdentificacao()">CONTINUAR</button>
+    <div id="mensagem" class="aviso">Seus dados serão usados somente para validar sua identidade e registrar o voto. A escolha não é gravada junto ao cadastro do eleitor.</div>
+    ${rodape()}
+  `);
+}
+async function chamarApi(dados) {
+  const resposta = await fetch(API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": PUBLISHABLE_KEY
+    },
+    body: JSON.stringify(dados)
+  });
+  let corpo = {};
+  try { corpo = await resposta.json(); } catch (_) {}
+  return { ok: resposta.ok, status: resposta.status, corpo };
+}
+async function validarIdentificacao() {
+  if (requisicaoEmAndamento) return;
+  const nome = document.getElementById("nome").value;
+  const codigo = document.getElementById("codigo").value;
+  const mensagem = document.getElementById("mensagem");
+  const botao = document.getElementById("btnValidar");
+  if (!nome || !/^\d{5}$/.test(codigo)) {
+    mensagem.textContent = "Acesso negado.";
+    return;
+  }
+  requisicaoEmAndamento = true;
+  botao.disabled = true;
+  botao.textContent = "VALIDANDO...";
+  try {
+    const resultado = await chamarApi({ acao: "validar", nome, codigo });
+    if (!resultado.ok || resultado.corpo.autorizado !== true) {
+      mensagem.textContent = "Acesso negado.";
+      botao.disabled = false;
+      botao.textContent = "CONTINUAR";
+      return;
+    }
+    eleitorNome = nome;
+    eleitorCodigo = codigo;
+    abrirUrna();
+  } catch (erro) {
+    mensagem.textContent = "Não foi possível conectar ao sistema. Verifique a conexão e tente novamente.";
+    botao.disabled = false;
+    botao.textContent = "CONTINUAR";
+  } finally {
+    requisicaoEmAndamento = false;
+  }
+}
+
+function abrirUrna() {
+  numero = "";
+  renderUrna();
+}
+function renderUrna() {
+  const d1 = numero[0] || "";
+  const d2 = numero[1] || "";
+  moldura(`
+    <h1>URNA ELETRÔNICA</h1>
+    <div class="subtitulo">SDF ELEIÇÕES 2026</div>
+    <div class="linha"></div>
+    <h2>Digite o número da chapa</h2>
+    <div class="digitos"><div class="digito">${d1}</div><div class="digito">${d2}</div></div>
+    <div class="teclado">
+      ${[1,2,3,4,5,6,7,8,9].map(n => `<button onclick="digitar('${n}')">${n}</button>`).join("")}
+      <button class="acao branco" onclick="votoBranco()">BRANCO</button>
+      <button onclick="digitar('0')">0</button>
+      <button class="acao corrige" onclick="corrigir()">CORRIGE</button>
+    </div>
+    <button class="principal" onclick="confirmarNumero()">CONFIRMAR NÚMERO</button>
+    <button class="secundario" style="width:100%;margin-top:10px" onclick="abrirIdentificacao()">SAIR</button>
+    ${rodape()}
+  `);
+}
+function digitar(n) {
+  if (numero.length < 2) {
+    numero += n;
+    renderUrna();
+  }
+}
+function corrigir() {
+  numero = "";
+  renderUrna();
+}
+function confirmarNumero() {
+  if (numero.length !== 2) {
+    alert("Digite os dois números da chapa.");
+    return;
+  }
+  if (!chapas[numero]) {
+    escolhaAtual = "NULO";
+    mostrarConfirmacaoNulo();
+    return;
+  }
+  escolhaAtual = numero;
+  mostrarChapa();
+}
+function mostrarChapa() {
+  const c = chapas[escolhaAtual];
+  moldura(`
+    <h1>CONFIRA SEU VOTO</h1>
+    <div class="subtitulo">SDF ELEIÇÕES 2026</div>
+    <div class="linha"></div>
+    <div class="candidato">
+      <strong>CHAPA ${escolhaAtual}</strong>
+      <span>Presidente: ${c.presidente}</span><br>
+      <span>Vice-presidente: ${c.vice}</span>
+    </div>
+    <h2>Você está votando nesta chapa. Tem certeza?</h2>
+    <div class="acoes-confirmacao">
+      <button class="principal" onclick="segundaConfirmacao()">SIM, CONTINUAR</button>
+      <button class="secundario" onclick="renderUrna()">NÃO, CORRIGIR</button>
+    </div>
+    <div class="aviso"></div>
+  `);
+}
+function mostrarConfirmacaoNulo() {
+  moldura(`
+    <h1>VOTO NULO</h1>
+    <div class="subtitulo">SDF ELEIÇÕES 2026</div>
+    <div class="linha"></div>
+    <p>CANDIDATO NÃO ENCONTRADO. O SEU VOTO SERÁ NULO SE VOCÊ CONFIRMAR.</p>
+    <h2>Você deseja confirmar o voto NULO?</h2>
+    <div class="acoes-confirmacao">
+      <button class="principal" onclick="segundaConfirmacao()">SIM, CONTINUAR</button>
+      <button class="secundario" onclick="renderUrna()">NÃO, CORRIGIR</button>
+    </div>
+  `);
+}
+function votoBranco() {
+  escolhaAtual = "BRANCO";
+  moldura(`
+    <h1>VOTO EM BRANCO</h1>
+    <div class="subtitulo">SDF ELEIÇÕES 2026</div>
+    <div class="linha"></div>
+    <p>Você escolheu votar em branco.</p>
+    <h2>Deseja continuar com o voto em branco?</h2>
+    <div class="acoes-confirmacao">
+      <button class="principal" onclick="segundaConfirmacao()">SIM, CONTINUAR</button>
+      <button class="secundario" onclick="renderUrna()">NÃO, CORRIGIR</button>
+    </div>
+  `);
+}
+function segundaConfirmacao() {
+  const nomeEscolha = escolhaAtual === "BRANCO" ? "VOTO EM BRANCO" :
+    escolhaAtual === "NULO" ? "VOTO NULO" : "CHAPA " + escolhaAtual;
+  moldura(`
+    <h1>ATENÇÃO</h1>
+    <div class="subtitulo">CONFIRMAÇÃO FINAL</div>
+    <div class="linha"></div>
+    <h2>${nomeEscolha}</h2>
+    <p>Tem certeza de sua escolha? A ação é irreversível.</p>
+    <div class="acoes-confirmacao">
+      <button class="principal" onclick="enviarVoto()">CONFIRMAR ESCOLHA</button>
+      <button class="secundario" onclick="renderUrna()">VOLTAR E CORRIGIR</button>
+    </div>
+    
+  `);
+}
+async function enviarVoto() {
+  if (requisicaoEmAndamento) return;
+  if (!eleitorNome || !eleitorCodigo || !escolhaAtual) {
+    moldura(`<h1>SESSÃO ENCERRADA</h1><p>Volte à identificação para continuar.</p><button class="principal" onclick="abrirIdentificacao()">VOLTAR</button>`);
+    return;
+  }
+  requisicaoEmAndamento = true;
+  moldura(`
+    <h1>REGISTRANDO VOTO</h1>
+    <div class="subtitulo">SDF ELEIÇÕES 2026</div>
+    <div class="linha"></div>
+    <p>Aguarde. Não feche esta página.</p>
+  `);
+  try {
+    const resultado = await chamarApi({
+      acao: "votar",
+      nome: eleitorNome,
+      codigo: eleitorCodigo,
+      escolha: escolhaAtual
+    });
+    if (resultado.ok && resultado.corpo.registrado === true) {
+      eleitorNome = "";
+      eleitorCodigo = "";
+      escolhaAtual = "";
+      moldura(`
+        <h1>VOTO REGISTRADO</h1>
+        <div class="subtitulo">SDF ELEIÇÕES 2026</div>
+        <div class="linha"></div>
+        <h2>Obrigado por participar!</h2>
+        <p>Seu voto foi registrado com sucesso. Esta sessão foi encerrada.</p>
+        ${rodape()}
+      `);
+    } else {
+      eleitorNome = "";
+      eleitorCodigo = "";
+      moldura(`
+        <h1>NÃO FOI POSSÍVEL REGISTRAR</h1>
+        <div class="linha"></div>
+        <p>Acesso negado. Procure a organização da eleição para verificar sua situação.</p>
+        ${rodape()}
+      `);
+    }
+  } catch (erro) {
+    eleitorNome = "";
+    eleitorCodigo = "";
+    moldura(`
+      <h1>CONFIRMAÇÃO INDISPONÍVEL</h1>
+      <div class="linha"></div>
+      <p>Não foi possível confirmar a resposta do servidor. Não tente votar novamente antes de falar com a organização.</p>
+      ${rodape()}
+    `);
+  } finally {
+    requisicaoEmAndamento = false;
+  }
+}
+
+// A urna só é aberta após a validação real no servidor.
+</script>
+</body>
+</html>
